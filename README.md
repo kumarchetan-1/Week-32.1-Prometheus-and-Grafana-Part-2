@@ -1,11 +1,12 @@
 
 ## Prometheus + Grafana + Node.js Metrics Demo
 
-This project is a simple Node.js (Express) API instrumented with Prometheus metrics and wired up to a Prometheus + Grafana stack for monitoring and visualization.
+**Stack**: Node.js (Express) + Prometheus + Grafana  
+**Use case**: Observe HTTP traffic with live metrics for **throughput**, **concurrency**, and **latency**.
 
 The app exposes:
-- A sample REST API (`/user` GET/POST)
-- A Prometheus metrics endpoint (`/metrics`)
+- **Sample REST API** → `/user` (GET/POST)
+- **Prometheus metrics endpoint** → `/metrics`
 
 Prometheus scrapes the app, and Grafana visualizes those metrics via Prometheus as a data source.
 
@@ -15,18 +16,18 @@ Prometheus scrapes the app, and Grafana visualizes those metrics via Prometheus 
 
 From `week-26-prom/`:
 
-- **Run full stack with Docker Compose**:
+- **Run full stack with Docker Compose** (app + Prometheus + Grafana):
 
 ```bash
 docker-compose up --build
 ```
 
 Then open:
-- App: `http://localhost:3000`
-- Prometheus: `http://localhost:9090`
-- Grafana: `http://localhost:3001` (user: `admin`, password: `admin`)
+- **App**: `http://localhost:3000`
+- **Prometheus**: `http://localhost:9090`
+- **Grafana**: `http://localhost:3001` (user: `admin`, password: `admin`)
 
-- **Run only the Node app natively**:
+- **Run only the Node app natively** (no Prometheus/Grafana yet):
 
 ```bash
 npm install
@@ -39,28 +40,32 @@ App will be at `http://localhost:3000`. See `/metrics` for Prometheus metrics.
 
 ## Project Structure
 
-- `src/index.ts`: Express app entrypoint (HTTP routes and `/metrics` endpoint)
-- `src/middleware.ts`: General middleware for the app
-- `src/metrics/`: Prometheus metric definitions and metrics middleware
-  - `activeRequests.ts`: Gauge for in‑flight HTTP requests
-  - `requestCount.ts`: Counter for HTTP requests by method/route/status
-  - `requestTime.ts`: Histogram/Summary for request duration
-- `prometheus.yml`: Prometheus configuration (scrape settings for the Node app)
-- `docker-compose.yml`: Orchestrates the Node app, Prometheus, and Grafana
-- `Dockerfile`: Builds the Node app image
-- `dist/`: Compiled JavaScript output from TypeScript
+```txt
+week-26-prom/
+├─ src/
+│  ├─ index.ts          # Express app entrypoint (routes + /metrics)
+│  ├─ middleware.ts     # General middleware
+│  └─ metrics/          # Prometheus metric definitions + middleware
+│     ├─ activeRequests.ts
+│     ├─ requestCount.ts
+│     └─ requestTime.ts
+├─ prometheus.yml       # Prometheus scrape configuration
+├─ docker-compose.yml   # Node app + Prometheus + Grafana stack
+├─ Dockerfile           # Node app container image
+└─ dist/                # Compiled JS output (from TypeScript)
+```
 
 ---
 
 ## Prerequisites
 
 To run **natively**:
-- Node.js (v18+ recommended)
-- npm
+- **Node.js** (v18+ recommended)
+- **npm**
 
 To run with **Docker Compose**:
-- Docker
-- Docker Compose (v2+; usually bundled with modern Docker Desktop)
+- **Docker**
+- **Docker Compose** (v2+; usually bundled with modern Docker Desktop)
 
 ---
 
@@ -77,7 +82,7 @@ Both options are described below.
 
 ## Option 1: Run Everything with Docker Compose
 
-This is the easiest way to get the full stack (Node app + Prometheus + Grafana) running.
+This is the easiest way to get the full stack (**Node app + Prometheus + Grafana**) running.
 
 From the `week-26-prom` directory:
 
@@ -86,9 +91,9 @@ docker-compose up --build
 ```
 
 This will:
-- Build and start the `node-app` service (Express API on port `3000`)
-- Start `prometheus` (Prometheus UI on port `9090`)
-- Start `grafana` (Grafana UI on port `3001`, mapped to `3000` inside the container)
+- Build and start the **`node-app`** service (Express API on port `3000`)
+- Start **`prometheus`** (Prometheus UI on port `9090`)
+- Start **`grafana`** (Grafana UI on port `3001`, mapped to `3000` inside the container)
 
 ### Service URLs
 
@@ -117,7 +122,7 @@ docker-compose down
 
 ## Option 2: Run the Node App Natively
 
-You can run just the Node.js app directly with Node + npm.
+You can run just the Node.js app directly with **Node + npm**.
 
 From the `week-26-prom` directory:
 
@@ -127,7 +132,7 @@ npm run start
 ```
 
 This will:
-- Compile TypeScript to `dist/`
+- Compile **TypeScript** to `dist/`
 - Start the compiled app with `node dist/index.js`
 
 By default, the app listens on:
@@ -166,7 +171,7 @@ Alternatively, if Prometheus also runs on the host, use:
       - targets: ['localhost:3000']
 ```
 
-After updating `prometheus.yml`, restart Prometheus (or `docker-compose up` again if using Docker).
+After updating `prometheus.yml`, restart Prometheus (or run `docker-compose up` again if using Docker).
 
 ---
 
@@ -174,19 +179,25 @@ After updating `prometheus.yml`, restart Prometheus (or `docker-compose up` agai
 
 The app defines the following routes (see `src/index.ts`):
 
-- `GET /user`
-  - Simulates a 1-second delay, then returns a sample user JSON:
-    - `{ "name": "John Doe", "age": 25 }`
+```http
+GET  /user     # Simulates 1s work, returns a sample user
+POST /user     # Echoes back JSON body with an added `id`
+GET  /metrics  # Prometheus metrics in text format
+```
 
-- `POST /user`
-  - Accepts a JSON body representing a user.
-  - Echoes it back with an added `id` field.
+Example response for `GET /user`:
 
-- `GET /metrics`
-  - Exposes Prometheus metrics in the text exposition format.
-  - Used by Prometheus to scrape metrics.
+```json
+{
+  "name": "John Doe",
+  "age": 25
+}
+```
 
-All requests pass through metrics middleware which tracks counts, active requests, and latency.
+All requests pass through the **metrics middleware**, which tracks:
+- Request **count**
+- **Active** in-flight requests
+- Request **duration**
 
 ---
 
@@ -194,20 +205,20 @@ All requests pass through metrics middleware which tracks counts, active request
 
 The metrics are defined under `src/metrics/` and wired via `metricsMiddleware` in `src/metrics/index.ts`.
 
-Key metrics:
+**Key metrics:**
 
 - **Request Counter** (`requestCounter` from `requestCount.ts`)
-  - Type: Counter
-  - Labels: `method`, `route`, `status_code`
+  - **Type**: Counter  
+  - **Labels**: `method`, `route`, `status_code`  
   - Increments for every completed HTTP request.
 
 - **Active Requests Gauge** (`activeRequestsGauge` from `activeRequests.ts`)
-  - Type: Gauge
+  - **Type**: Gauge  
   - Tracks how many requests are currently in-flight.
 
 - **Request Duration** (`httpRequestDurationMicroseconds` from `requestTime.ts`)
-  - Type: Histogram/Summary (depending on implementation)
-  - Labels: `method`, `route`, `code`
+  - **Type**: Histogram/Summary (depending on implementation)  
+  - **Labels**: `method`, `route`, `code`  
   - Observes the time taken by each request.
 
 All of these are exported on the `/metrics` endpoint via `prom-client`:
@@ -220,8 +231,8 @@ All of these are exported on the `/metrics` endpoint via `prom-client`:
 
 Prometheus is configured via `prometheus.yml`:
 
-- Global scrape interval: `15s`
-- Single job:
+- **Global scrape interval**: `15s`
+- **Single job**: `nodejs-app`
 
 ```yaml
 global:
@@ -244,23 +255,36 @@ If you run the app natively, adjust the `targets` as described in the **Option 2
 
 Grafana runs on `http://localhost:3001` (mapped from container port `3000`).
 
-Basic setup steps:
+**Basic setup steps:**
 
 1. Log in to Grafana (`admin` / `admin`).
 2. Add a data source:
-   - Type: **Prometheus**
-   - URL: `http://prometheus:9090` (from within Docker) or `http://localhost:9090` if Grafana is running on the host.
+   - **Type**: Prometheus
+   - **URL**:
+     - `http://prometheus:9090` (from within Docker)
+     - `http://localhost:9090` (if Grafana is running on the host)
 3. Save & test the data source.
-4. Create a dashboard:
-   - Add panels using PromQL queries such as:
-     - Request count:
-       - `sum by (method, route, status_code) (rate(http_requests_total[1m]))`
-     - Active requests:
-       - `active_requests`
-     - Request duration (example):
-       - `histogram_quantile(0.95, sum(rate(http_request_duration_microseconds_bucket[5m])) by (le, route))`
+4. Create a dashboard and add panels using PromQL, for example:
 
-You can customize panels and alerts as needed.
+```promql
+# Request count (per method/route/status)
+sum by (method, route, status_code) (rate(http_requests_total[1m]))
+```
+
+```promql
+# Active requests right now
+active_requests
+```
+
+```promql
+# 95th percentile request duration over 5 minutes
+histogram_quantile(
+  0.95,
+  sum(rate(http_request_duration_microseconds_bucket[5m])) by (le, route)
+)
+```
+
+You can customize panels, legends, and alerts as needed.
 
 ---
 
@@ -281,11 +305,20 @@ You can customize panels and alerts as needed.
     - If Grafana runs on host, use `http://localhost:9090`.
 
 - **Metrics endpoint returns error**
-  - Confirm the app is running: `curl http://localhost:3000/metrics`.
-  - Check container logs: `docker-compose logs node-app`.
+  - Confirm the app is running:
+
+```bash
+curl http://localhost:3000/metrics
+```
+
+  - Check container logs:
+
+```bash
+docker-compose logs node-app
+```
 
 ---
 
 ## Reference
 
-[Lecture Notes](https://projects.100xdevs.com/tracks/prom-graf-1/Prometheus-and-Grafana-1)
+ - [Lecture Notes on classX.100x.com](https://projects.100xdevs.com/tracks/prom-graf-1/Prometheus-and-Grafana-1)
